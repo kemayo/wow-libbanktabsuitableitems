@@ -75,11 +75,17 @@ function lib:IsItemLocationSuitableForTab(itemLocation, tabID, bankType)
 	if not C_Bank.CanViewBank(bankType) then
 		return
 	end
-	if not C_Bank.IsItemAllowedInBankType(bankType, itemLocation) then
-		-- print("Not allowed in bank type", bankType)
-		return false
+	local itemID = itemLocation and C_Item.GetItemID(itemLocation)
+	if itemLocation and itemID then
+		local ok, allowed = pcall(C_Bank.IsItemAllowedInBankType, bankType, itemLocation)
+		if ok then
+			if not allowed then
+				-- print("Not allowed in bank type", bankType)
+				return false
+			end
+		end
 	end
-	return self:IsItemSuitableForTab(C_Item.GetItemID(itemLocation), tabID, bankType)
+	return self:IsItemSuitableForTab(itemID, tabID, bankType)
 end
 
 --- Does the item fit the rules for the tab?
@@ -105,30 +111,41 @@ function lib:IsItemSuitableForTab(itemInfo, tabID, bankType)
 		return
 	end
 
+	local hasClassRestriction = false
+	local matchesClassRestriction = false
 	for flag, itemClasses in pairs(classMap) do
 		-- print("Considering item class", flag, flagNames[flag], classID, itemType, itemSubType, FlagsUtil.IsSet(depositFlags, flag), tContains(itemClasses, classID))
 		if FlagsUtil.IsSet(depositFlags, flag) then
+			hasClassRestriction = true
 			if tContains(itemClasses, classID) then
-				-- print(true, "item class flag set", flag, classID, itemType)
-				return true
+				matchesClassRestriction = true
 			end
 			if flag == Enum.BagSlotFlags.ClassReagents and select(17, GetItemInfo(itemInfo)) then
-				return true
+				matchesClassRestriction = true
 			end
 		end
 	end
 
+	local hasExpansionRestriction = FlagsUtil.IsAnySet(depositFlags, expansionRestrictions)
+	local matchesExpansionRestriction = true
 	if FlagsUtil.IsAnySet(depositFlags, expansionRestrictions) then
 		local expansionID = select(15, C_Item.GetItemInfo(itemInfo))
 		if FlagsUtil.IsSet(depositFlags, Enum.BagSlotFlags.ExpansionCurrent) then
-			-- print(expansionID == LE_EXPANSION_LEVEL_CURRENT, "item current-expansion flag set", expansionID)
-			return expansionID == LE_EXPANSION_LEVEL_CURRENT
+			matchesExpansionRestriction = expansionID == LE_EXPANSION_LEVEL_CURRENT
+		else
+			-- print(expansionID ~= LE_EXPANSION_LEVEL_CURRENT, "item previous-expansion flag set", expansionID)
+			matchesExpansionRestriction = expansionID ~= LE_EXPANSION_LEVEL_CURRENT
 		end
-		-- print(expansionID ~= LE_EXPANSION_LEVEL_CURRENT, "item previous-expansion flag set", expansionID)
-		return expansionID ~= LE_EXPANSION_LEVEL_CURRENT
 	end
-	-- print(false, "complete fallthrough")
-	return false
+
+	if hasClassRestriction and not matchesClassRestriction then
+		return false
+	end
+	if hasExpansionRestriction and not matchesExpansionRestriction then
+		return false
+	end
+
+	return hasClassRestriction or hasExpansionRestriction
 end
 
 do

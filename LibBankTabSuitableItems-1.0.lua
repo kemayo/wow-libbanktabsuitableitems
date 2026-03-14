@@ -28,6 +28,25 @@ local expansionRestrictions = Flags_CreateMask(
 	Enum.BagSlotFlags.ExpansionLegacy
 )
 
+local knownBankTypes = {}
+if Enum.BankType then
+	for _, bankType in pairs(Enum.BankType) do
+		knownBankTypes[bankType] = true
+	end
+end
+if Enum.BankTypes then
+	for _, bankType in pairs(Enum.BankTypes) do
+		knownBankTypes[bankType] = true
+	end
+end
+
+local function NormalizeTabArgs(tabID, bankType)
+	if knownBankTypes[tabID] and not knownBankTypes[bankType] then
+		return bankType, tabID
+	end
+	return tabID, bankType
+end
+
 local classMap = {
 	[Enum.BagSlotFlags.ClassEquipment] = {
 		Enum.ItemClass.Weapon,
@@ -69,7 +88,7 @@ local classMap = {
 -- @param tabID Enum.BagIndex
 -- @param bankType Enum.BankType optional
 -- @return Whether the specific item is suitable for a given tab
-function lib:IsItemLocationSuitableForTab(itemLocation, tabID, bankType)
+function lib:IsItemLocationSuitableForTabID(itemLocation, tabID, bankType)
 	bankType = bankType or self:GetBankTypeForTab(tabID)
 	-- print("IsItemLocationSuitableForTab", C_Item.GetItemLink(itemLocation), itemLocation:GetBagAndSlot())
 	if not C_Bank.CanViewBank(bankType) then
@@ -85,7 +104,12 @@ function lib:IsItemLocationSuitableForTab(itemLocation, tabID, bankType)
 			end
 		end
 	end
-	return self:IsItemSuitableForTab(itemID, tabID, bankType)
+	return self:IsItemSuitableForTabID(itemID, tabID, bankType)
+end
+
+function lib:IsItemLocationSuitableForTab(itemLocation, tabID, bankType)
+	tabID, bankType = NormalizeTabArgs(tabID, bankType)
+	return self:IsItemLocationSuitableForTabID(itemLocation, tabID, bankType)
 end
 
 --- Does the item fit the rules for the tab?
@@ -93,10 +117,10 @@ end
 -- @param tabID Enum.BagIndex
 -- @param bankType Enum.BankType optional
 -- @return Whether the item is appropriate; if nil, the data wasn't fetchable
-function lib:IsItemSuitableForTab(itemInfo, tabID, bankType)
+function lib:IsItemSuitableForTabID(itemInfo, tabID, bankType)
 	-- See: https://warcraft.wiki.gg/wiki/API_C_Bank.FetchPurchasedBankTabData
 	-- print("IsItemSuitableForTab", itemInfo, bankType, tabID)
-	local data = self:GetTabData(tabID, bankType)
+	local data = self:GetTabDataForTabID(tabID, bankType)
 	if not (data and data.depositFlags) then return end
 	local depositFlags = data.depositFlags
 	if not FlagsUtil.IsAnySet(depositFlags, itemRestrictions) then
@@ -148,6 +172,11 @@ function lib:IsItemSuitableForTab(itemInfo, tabID, bankType)
 	return hasClassRestriction or hasExpansionRestriction
 end
 
+function lib:IsItemSuitableForTab(itemInfo, tabID, bankType)
+	tabID, bankType = NormalizeTabArgs(tabID, bankType)
+	return self:IsItemSuitableForTabID(itemInfo, tabID, bankType)
+end
+
 do
 	local numFlags = setmetatable({}, {__index=function(self, num)
 		local count = 0
@@ -165,11 +194,16 @@ do
 	-- @param bankType Enum.BankType optional
 	-- @return key|nil
 	-- @return numFlagsSet
-	function lib:BuildKeyForTab(tabID, bankType)
-		local data = self:GetTabData(tabID, bankType)
+	function lib:BuildKeyForTabID(tabID, bankType)
+		local data = self:GetTabDataForTabID(tabID, bankType)
 		if not (data and data.depositFlags) then return end
 		local depositFlags = data.depositFlags
 		return bit.band(depositFlags, itemRestrictions), numFlags[depositFlags]
+	end
+
+	function lib:BuildKeyForTab(tabID, bankType)
+		tabID, bankType = NormalizeTabArgs(tabID, bankType)
+		return self:BuildKeyForTabID(tabID, bankType)
 	end
 end
 
@@ -180,7 +214,7 @@ end
 -- @return tabIndex
 -- @return numTabs
 -- @return Enum.BankType
-function lib:GetTabData(tabID, bankType)
+function lib:GetTabDataForTabID(tabID, bankType)
 	-- This API will only return values when the bank is open
 	bankType = bankType or self:GetBankTypeForTab(tabID)
 	if not (bankType and C_Bank.CanViewBank(bankType)) then return end
@@ -195,6 +229,11 @@ function lib:GetTabData(tabID, bankType)
 	-- If we reached here, you either have no purchased tabs of the correct
 	-- type, or data wasn't loaded fully somehow
 	return nil, nil, #data, bankType
+end
+
+function lib:GetTabData(tabID, bankType)
+	tabID, bankType = NormalizeTabArgs(tabID, bankType)
+	return self:GetTabDataForTabID(tabID, bankType)
 end
 
 do

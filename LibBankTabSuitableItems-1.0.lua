@@ -182,20 +182,12 @@ end
 
 do
 	local tabIDToBankType = {}
-	if Enum.BagIndex.AccountBankTab_1 then
-		tabIDToBankType[Enum.BagIndex.AccountBankTab_1] = Enum.BankType.Account
-		tabIDToBankType[Enum.BagIndex.AccountBankTab_2] = Enum.BankType.Account
-		tabIDToBankType[Enum.BagIndex.AccountBankTab_3] = Enum.BankType.Account
-		tabIDToBankType[Enum.BagIndex.AccountBankTab_4] = Enum.BankType.Account
-		tabIDToBankType[Enum.BagIndex.AccountBankTab_5] = Enum.BankType.Account
-	end
-	if Enum.BagIndex.CharacterBankTab_1 then
-		tabIDToBankType[Enum.BagIndex.CharacterBankTab_1] = Enum.BankType.Character
-		tabIDToBankType[Enum.BagIndex.CharacterBankTab_2] = Enum.BankType.Character
-		tabIDToBankType[Enum.BagIndex.CharacterBankTab_3] = Enum.BankType.Character
-		tabIDToBankType[Enum.BagIndex.CharacterBankTab_4] = Enum.BankType.Character
-		tabIDToBankType[Enum.BagIndex.CharacterBankTab_5] = Enum.BankType.Character
-		tabIDToBankType[Enum.BagIndex.CharacterBankTab_6] = Enum.BankType.Character
+	for _, spec in ipairs({{"AccountBankTab_", Enum.BankType.Account}, {"CharacterBankTab_", Enum.BankType.Character}}) do
+		local i = 1
+		while Enum.BagIndex[spec[1] .. i] do
+			tabIDToBankType[Enum.BagIndex[spec[1] .. i]] = spec[2]
+			i = i + 1
+		end
 	end
 	--- Work out the bankType from a tabID
 	-- @param Enum.BagIndex
@@ -203,7 +195,7 @@ do
 	function lib:GetBankTypeForTab(tabID)
 		if not tabIDToBankType[tabID] then
 			-- Really, this is future-proofing
-			for _, bankType in pairs(Enum.BankTypes) do
+			for _, bankType in pairs(Enum.BankType) do
 				local data = self:GetTabData(tabID, bankType)
 				if data then
 					tabIDToBankType[tabID] = bankType

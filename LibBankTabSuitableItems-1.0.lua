@@ -112,7 +112,7 @@ function lib:IsItemSuitableForTab(itemInfo, tabID, bankType)
 				-- print(true, "item class flag set", flag, classID, itemType)
 				return true
 			end
-			if flag == Enum.BagSlotFlags.ClassReagents and select(17, GetItemInfo(itemInfo)) then
+			if flag == Enum.BagSlotFlags.ClassReagents and select(17, C_Item.GetItemInfo(itemInfo)) then
 				return true
 			end
 		end

@@ -1,4 +1,4 @@
-local lib, oldMinor = LibStub:NewLibrary("LibBankTabSuitableItems-1.0", 3)
+local lib, oldMinor = LibStub:NewLibrary("LibBankTabSuitableItems-1.0", 4)
 if not lib then return end
 
 --[[

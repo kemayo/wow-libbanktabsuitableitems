@@ -120,6 +120,10 @@ function lib:IsItemSuitableForTab(itemInfo, tabID, bankType)
 
 	if FlagsUtil.IsAnySet(depositFlags, expansionRestrictions) then
 		local expansionID = select(15, C_Item.GetItemInfo(itemInfo))
+		if not expansionID then
+			-- print(nil, "no expansion data")
+			return
+		end
 		if FlagsUtil.IsSet(depositFlags, Enum.BagSlotFlags.ExpansionCurrent) then
 			-- print(expansionID == LE_EXPANSION_LEVEL_CURRENT, "item current-expansion flag set", expansionID)
 			return expansionID == LE_EXPANSION_LEVEL_CURRENT

@@ -72,7 +72,7 @@ local classMap = {
 function lib:IsItemLocationSuitableForTab(itemLocation, tabID, bankType)
 	bankType = bankType or self:GetBankTypeForTab(tabID)
 	-- print("IsItemLocationSuitableForTab", C_Item.GetItemLink(itemLocation), itemLocation:GetBagAndSlot())
-	if not C_Bank.CanViewBank(bankType) then
+	if not (bankType and C_Bank.CanViewBank(bankType)) then
 		return
 	end
 	if not C_Bank.IsItemAllowedInBankType(bankType, itemLocation) then
